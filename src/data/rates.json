@@ -1,0 +1,15 @@
+{
+  "version": "2026-01",
+  "lastVerifiedDate": "2026-08-15",
+  "source": "https://www.btl.gov.il/benefits/Reserve_Service/Pages/%D7%A9%D7%99%D7%A2%D7%95%D7%A8%D7%99%20%D7%94%D7%A7%D7%A6%D7%91%D7%94.aspx",
+  "fixedDailyRateNIS": 328.76,
+  "selfEmployedSupplementPct": 0.25,
+  "weeklySupplementDaysByRemainder": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 1.0],
+  "caps": {
+    "maxDailyNIS": 1730.33,
+    "maxMonthlyNIS": 51910,
+    "minMonthlyNIS": 9863,
+    "minDailyNIS": 328.76,
+    "youngWorkerMinDailyNIS": 114.73
+  }
+}
