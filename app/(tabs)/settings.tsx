@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable, Switch, Linking, Share, Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { colors, spacing, typography } from '../../src/theme';
-import { getIsPremium, getLanguage } from '../../src/lib/storage';
+import { getIsPremium, getLanguage, getRemindersEnabled, setRemindersEnabled } from '../../src/lib/storage';
 import { purchaseRemoveAds } from '../../src/lib/purchases';
 
 const PRIVACY_POLICY_URL = 'https://example.com/miluim-plus/privacy'; // TODO: replace with the real hosted page before submission
@@ -19,8 +19,14 @@ export default function Settings() {
     useCallback(() => {
       getIsPremium().then(setIsPremium);
       getLanguage().then(setLanguageState);
+      getRemindersEnabled().then(setRemindersOn);
     }, [])
   );
+
+  async function handleToggleReminders(value: boolean) {
+    setRemindersOn(value);
+    await setRemindersEnabled(value);
+  }
 
   async function handleUpgrade() {
     const ok = await purchaseRemoveAds();
@@ -58,7 +64,7 @@ export default function Settings() {
         <SettingsRow label="שפה" value={language === 'he' ? 'עברית' : 'English'} />
         <SettingsRow
           label="תזכורות"
-          right={<Switch value={remindersOn} onValueChange={setRemindersOn} accessibilityLabel="תזכורות" />}
+          right={<Switch value={remindersOn} onValueChange={handleToggleReminders} accessibilityLabel="תזכורות" />}
         />
         <SettingsRow label="שיתוף האפליקציה" onPress={handleShare} />
 

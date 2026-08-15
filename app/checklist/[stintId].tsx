@@ -1,18 +1,20 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { colors, spacing, typography } from '../../src/theme';
-import { getStint, updateChecklistItem, Stint } from '../../src/lib/storage';
+import { getStint, getRemindersEnabled, updateChecklistItem, Stint } from '../../src/lib/storage';
 import { scheduleChecklistReminder } from '../../src/lib/notifications';
 
 export default function Checklist() {
   const { stintId } = useLocalSearchParams<{ stintId: string }>();
   const router = useRouter();
   const [stint, setStint] = useState<Stint | null>(null);
+  const [remindersEnabled, setRemindersEnabled] = useState(true);
 
   const load = useCallback(async () => {
     if (!stintId) return;
     setStint((await getStint(stintId)) ?? null);
+    setRemindersEnabled(await getRemindersEnabled());
   }, [stintId]);
 
   useFocusEffect(
@@ -28,8 +30,15 @@ export default function Checklist() {
   }
 
   async function handleRemindMe(itemId: string, label: string) {
+    if (!stintId) return;
     // Local notification only — no push server, requested contextually per-item.
-    await scheduleChecklistReminder(label);
+    const scheduled = await scheduleChecklistReminder(label);
+    if (scheduled) {
+      await updateChecklistItem(stintId, itemId, { reminderSet: true });
+      Alert.alert('התזכורת נקבעה', 'נזכיר לכם בעוד 3 ימים.');
+    } else {
+      Alert.alert('לא ניתן לקבוע תזכורת', 'ודאו שהתראות מופעלות עבור האפליקציה בהגדרות המכשיר.');
+    }
     load();
   }
 
@@ -41,6 +50,8 @@ export default function Checklist() {
     );
   }
 
+  const doneCount = stint.checklist.filter((item) => item.done).length;
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
@@ -49,12 +60,19 @@ export default function Checklist() {
         </Pressable>
         <View>
           <Text style={styles.title}>רשימת משימות</Text>
-          <Text style={styles.sub}>מילואים · {stint.serviceDays} ימים</Text>
+          <Text style={styles.sub}>
+            מילואים · {stint.serviceDays} ימים · {doneCount}/{stint.checklist.length} הושלמו
+          </Text>
         </View>
         <View style={{ width: 24 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
+        {!remindersEnabled && (
+          <Pressable onPress={() => router.push('/(tabs)/settings')} style={styles.remindersOffBanner}>
+            <Text style={styles.remindersOffText}>🔕 תזכורות כבויות — הפעילו אותן בהגדרות</Text>
+          </Pressable>
+        )}
         {stint.checklist.map((item) => (
           <View key={item.id} style={styles.item}>
             <Pressable
@@ -69,9 +87,15 @@ export default function Checklist() {
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={[styles.itemTitle, item.done && styles.itemTitleDone]}>{item.label}</Text>
-              {!item.done && (
-                <Pressable onPress={() => handleRemindMe(item.id, item.label)} hitSlop={6}>
-                  <Text style={styles.remind}>⏰ הזכר לי</Text>
+              {!item.done && remindersEnabled && (
+                <Pressable
+                  onPress={() => !item.reminderSet && handleRemindMe(item.id, item.label)}
+                  disabled={item.reminderSet}
+                  hitSlop={6}
+                >
+                  <Text style={[styles.remind, item.reminderSet && styles.remindSet]}>
+                    {item.reminderSet ? '✓ תזכורת נקבעה' : '⏰ הזכר לי'}
+                  </Text>
                 </Pressable>
               )}
             </View>
@@ -122,5 +146,16 @@ const styles = StyleSheet.create({
   itemTitle: { fontSize: 13.5, fontWeight: '700', color: colors.ink },
   itemTitleDone: { color: colors.inkFaint, textDecorationLine: 'line-through' },
   remind: { fontSize: 11.5, color: colors.red, fontWeight: '700', marginTop: 4 },
+  remindSet: { color: colors.green },
+  remindersOffBanner: {
+    backgroundColor: '#F4F7FC',
+    borderWidth: 1,
+    borderColor: '#E1E8F3',
+    borderRadius: 12,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    alignItems: 'center',
+  },
+  remindersOffText: { fontSize: 11.5, fontWeight: '700', color: colors.inkSoft },
   empty: { textAlign: 'center', marginTop: 100, color: colors.inkSoft },
 });

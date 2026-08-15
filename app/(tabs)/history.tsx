@@ -1,30 +1,44 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView, Alert } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { StintRow } from '../../src/components/StintRow';
 import { colors, spacing, typography } from '../../src/theme';
-import { getStints, getIsPremium, Stint } from '../../src/lib/storage';
+import { getStints, getIsPremium, deleteStint, Stint } from '../../src/lib/storage';
 
 export default function History() {
   const router = useRouter();
   const [stints, setStints] = useState<Stint[]>([]);
   const [isPremium, setIsPremium] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      Promise.all([getStints(), getIsPremium()]).then(([s, p]) => {
-        if (!cancelled) {
-          setStints(s);
-          setIsPremium(p);
-        }
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [])
-  );
+  const reload = useCallback(() => {
+    let cancelled = false;
+    Promise.all([getStints(), getIsPremium()]).then(([s, p]) => {
+      if (!cancelled) {
+        setStints(s);
+        setIsPremium(p);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useFocusEffect(reload);
+
+  function handleDelete(stint: Stint) {
+    Alert.alert('מחיקת תקופה', 'האם למחוק את התקופה השמורה? לא ניתן לשחזר פעולה זו.', [
+      { text: 'ביטול', style: 'cancel' },
+      {
+        text: 'מחיקה',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteStint(stint.id);
+          reload();
+        },
+      },
+    ]);
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -42,7 +56,12 @@ export default function History() {
         ) : (
           <>
             {stints.map((s) => (
-              <StintRow key={s.id} stint={s} onPress={() => router.push(`/results/${s.id}`)} />
+              <StintRow
+                key={s.id}
+                stint={s}
+                onPress={() => router.push(`/results/${s.id}`)}
+                onDelete={() => handleDelete(s)}
+              />
             ))}
             {!isPremium && (
               <View style={styles.upsell}>

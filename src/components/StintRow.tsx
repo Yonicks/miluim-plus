@@ -4,7 +4,15 @@ import { format, parseISO } from 'date-fns';
 import { colors, radius, spacing } from '../theme';
 import { Stint } from '../lib/storage';
 
-export function StintRow({ stint, onPress }: { stint: Stint; onPress: () => void }) {
+export function StintRow({
+  stint,
+  onPress,
+  onDelete,
+}: {
+  stint: Stint;
+  onPress: () => void;
+  onDelete?: () => void;
+}) {
   const dateRange = `${format(parseISO(stint.startDateISO), 'd.M')}–${format(
     parseISO(stint.endDateISO),
     'd.M'
@@ -26,7 +34,20 @@ export function StintRow({ stint, onPress }: { stint: Stint; onPress: () => void
           <Text style={styles.dates}>{dateRange}</Text>
         </View>
       </View>
-      <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString('he-IL')}</Text>
+      <View style={styles.right}>
+        <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString('he-IL')}</Text>
+        {onDelete && (
+          <Pressable
+            onPress={onDelete}
+            accessibilityRole="button"
+            accessibilityLabel="מחיקת תקופה"
+            hitSlop={10}
+            style={styles.deleteBtn}
+          >
+            <Text style={styles.deleteIcon}>🗑</Text>
+          </Pressable>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -54,5 +75,8 @@ const styles = StyleSheet.create({
   },
   name: { fontWeight: '700', fontSize: 13.5, color: colors.ink },
   dates: { fontSize: 11.5, color: colors.inkSoft, marginTop: 2, fontWeight: '500' },
+  right: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   amount: { fontWeight: '800', color: colors.ink900, fontSize: 16 },
+  deleteBtn: { padding: 4 },
+  deleteIcon: { fontSize: 15, opacity: 0.6 },
 });

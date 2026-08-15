@@ -6,6 +6,7 @@ export type ChecklistItem = {
   label: string;
   dueDateISO?: string;
   done: boolean;
+  reminderSet?: boolean;
 };
 
 export type Stint = {
@@ -28,6 +29,7 @@ const KEYS = {
   onboarded: '@miluimplus/onboarded',
   isPremium: '@miluimplus/isPremium',
   language: '@miluimplus/language',
+  remindersEnabled: '@miluimplus/remindersEnabled',
 } as const;
 
 const FREE_TIER_STINT_LIMIT = 1;
@@ -123,6 +125,14 @@ export async function getLanguage(): Promise<'he' | 'en'> {
 
 export async function setLanguage(value: 'he' | 'en'): Promise<void> {
   await safeSet(KEYS.language, value);
+}
+
+export async function getRemindersEnabled(): Promise<boolean> {
+  return safeGet<boolean>(KEYS.remindersEnabled, true);
+}
+
+export async function setRemindersEnabled(value: boolean): Promise<void> {
+  await safeSet(KEYS.remindersEnabled, value);
 }
 
 export { FREE_TIER_STINT_LIMIT };
