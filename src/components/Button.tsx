@@ -29,7 +29,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled || !!loading }}
+      disabled={disabled || loading}
       hitSlop={8}
       onPress={disabled || loading ? undefined : onPress}
       style={({ pressed }) => [

@@ -29,10 +29,14 @@ export function showAlert(title: string, message?: string, buttons?: AlertButton
     return;
   }
 
-  // window.confirm only has OK/Cancel — the non-cancel button (usually the
-  // primary or destructive action) maps to OK, the 'cancel'-styled one to Cancel.
-  const cancelButton = buttons.find((b) => b.style === 'cancel');
-  const primaryButton = buttons.find((b) => b !== cancelButton) ?? buttons[buttons.length - 1];
+  // window.confirm only has OK/Cancel. Every multi-button alert in this app
+  // follows the same convention (dismiss/secondary first, primary action
+  // last) whether or not the dismiss button is explicitly style: 'cancel',
+  // so map accordingly rather than only trusting the style field — a button
+  // list with no 'cancel'-styled entry would otherwise fall through to
+  // picking the wrong (first) button as primary.
+  const primaryButton = buttons[buttons.length - 1];
+  const cancelButton = buttons.find((b) => b.style === 'cancel') ?? (buttons.length > 1 ? buttons[0] : undefined);
 
   // eslint-disable-next-line no-alert
   const confirmed = window.confirm(text);
