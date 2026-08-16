@@ -21,51 +21,60 @@ export function StintRow({
     'd.M'
   )} · ${t('common.daysCount', { count: stint.serviceDays })}`;
 
+  // The delete button must not be a descendant of the row's own Pressable:
+  // both render as <button> on web, and a <button> nested inside another
+  // <button> is invalid HTML — browsers reparent it unpredictably, and
+  // React logs a hydration-nesting error. Keep them as siblings instead.
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('stintRow.a11y', { dateRange, amount: Math.round(stint.totalNIS) })}
-      style={styles.row}
-    >
-      <View style={styles.left}>
-        <View style={styles.iconWrap}>
-          <Text>✔️</Text>
+    <View style={styles.row}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={t('stintRow.a11y', { dateRange, amount: Math.round(stint.totalNIS) })}
+        style={styles.content}
+      >
+        <View style={styles.left}>
+          <View style={styles.iconWrap}>
+            <Text>✔️</Text>
+          </View>
+          <View>
+            <Text style={styles.name}>{t('stintRow.name')}</Text>
+            <Text style={styles.dates}>{dateRange}</Text>
+          </View>
         </View>
-        <View>
-          <Text style={styles.name}>{t('stintRow.name')}</Text>
-          <Text style={styles.dates}>{dateRange}</Text>
-        </View>
-      </View>
-      <View style={styles.right}>
         <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString(numberLocale)}</Text>
-        {onDelete && (
-          <Pressable
-            onPress={onDelete}
-            accessibilityRole="button"
-            accessibilityLabel={t('history.deleteA11y')}
-            hitSlop={10}
-            style={styles.deleteBtn}
-          >
-            <Text style={styles.deleteIcon}>🗑</Text>
-          </Pressable>
-        )}
-      </View>
-    </Pressable>
+      </Pressable>
+      {onDelete && (
+        <Pressable
+          onPress={onDelete}
+          accessibilityRole="button"
+          accessibilityLabel={t('history.deleteA11y')}
+          hitSlop={10}
+          style={styles.deleteBtn}
+        >
+          <Text style={styles.deleteIcon}>🗑</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: colors.paper,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: radius.md,
-    padding: spacing.lg,
     marginBottom: spacing.md,
+  },
+  content: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing.lg,
   },
   left: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   iconWrap: {
@@ -78,8 +87,7 @@ const styles = StyleSheet.create({
   },
   name: { fontWeight: '700', fontSize: 13.5, color: colors.ink },
   dates: { fontSize: 11.5, color: colors.inkSoft, marginTop: 2, fontWeight: '500' },
-  right: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   amount: { fontWeight: '800', color: colors.ink900, fontSize: 16 },
-  deleteBtn: { padding: 4 },
+  deleteBtn: { padding: 4, marginEnd: spacing.md },
   deleteIcon: { fontSize: 15, opacity: 0.6 },
 });
