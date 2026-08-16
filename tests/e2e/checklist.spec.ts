@@ -31,24 +31,27 @@ test.describe('checklist', () => {
     await expect(page.getByText(/1\/4 הושלמו/)).toBeVisible();
   });
 
-  test('setting a reminder confirms and prevents a duplicate for the same item', async ({ page }) => {
-    // beforeEach already registered the accepting handler; this one only
-    // observes the message, it must not also try to resolve the dialog.
+  test('attempting a reminder degrades gracefully rather than crashing or lying about success', async ({ page }) => {
+    // Real notification *scheduling* has no web implementation in
+    // expo-notifications (there's no native module to bridge to in a
+    // browser) — scheduleChecklistReminder's try/catch correctly reports
+    // failure here rather than throwing or silently pretending it worked.
+    // This exercises exactly that degrade-gracefully path (the app's own
+    // stated convention), not the native success path, which isn't
+    // reachable from a browser and belongs to a native/device-level test.
     const dialogs: string[] = [];
     page.on('dialog', (d) => dialogs.push(d.message()));
     await saveAndOpenChecklist(page);
 
     await page.getByText('⏰ הזכר לי').first().click();
-    await expect(page.getByText('✓ תזכורת נקבעה').first()).toBeVisible();
-    expect(dialogs.some((m) => m.includes('התזכורת נקבעה'))).toBe(true);
-
-    // the button is now disabled/replaced — no way to schedule a second reminder for the same item
-    await expect(page.getByText('⏰ הזכר לי')).toHaveCount(3);
+    await expect(page.getByText('⏰ הזכר לי')).toHaveCount(4);
+    expect(dialogs.some((m) => m.includes('לא ניתן לקבוע תזכורת'))).toBe(true);
   });
 
   test('turning reminders off in Settings hides the per-item reminder buttons', async ({ page }) => {
     await goToTab(page, 'settings');
     await page.getByLabel('תזכורות').click();
+    await goToTab(page, 'home');
 
     await saveAndOpenChecklist(page);
     await expect(page.getByText('🔕 תזכורות כבויות — הפעילו אותן בהגדרות')).toBeVisible();
