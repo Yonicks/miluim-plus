@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 import { colors } from '../../src/theme';
+import { useI18n } from '../../src/lib/i18n';
 
 function TabIcon({ symbol, focused }: { symbol: string; focused: boolean }) {
   return (
@@ -10,6 +11,7 @@ function TabIcon({ symbol, focused }: { symbol: string; focused: boolean }) {
 }
 
 export default function TabsLayout() {
+  const { t } = useI18n();
   return (
     <Tabs
       screenOptions={{
@@ -22,15 +24,15 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'בית', tabBarIcon: ({ focused }) => <TabIcon symbol="🏠" focused={focused} /> }}
+        options={{ title: t('tabs.home'), tabBarIcon: ({ focused }) => <TabIcon symbol="🏠" focused={focused} /> }}
       />
       <Tabs.Screen
         name="history"
-        options={{ title: 'היסטוריה', tabBarIcon: ({ focused }) => <TabIcon symbol="🕒" focused={focused} /> }}
+        options={{ title: t('tabs.history'), tabBarIcon: ({ focused }) => <TabIcon symbol="🕒" focused={focused} /> }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: 'הגדרות', tabBarIcon: ({ focused }) => <TabIcon symbol="⚙️" focused={focused} /> }}
+        options={{ title: t('tabs.settings'), tabBarIcon: ({ focused }) => <TabIcon symbol="⚙️" focused={focused} /> }}
       />
     </Tabs>
   );

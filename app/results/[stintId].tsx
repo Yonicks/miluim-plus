@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { Card } from '../../src/components/Card';
@@ -9,10 +9,14 @@ import { colors, spacing, typography } from '../../src/theme';
 import { getStint, saveStint, getIsPremium, Stint } from '../../src/lib/storage';
 import { getDraftStint } from '../../src/lib/draftStore';
 import { shareStintSummary } from '../../src/lib/export';
+import { useI18n } from '../../src/lib/i18n';
+import { showAlert } from '../../src/lib/alert';
 
 export default function Results() {
   const { stintId } = useLocalSearchParams<{ stintId: string }>();
   const router = useRouter();
+  const { t, language } = useI18n();
+  const numberLocale = language === 'he' ? 'he-IL' : 'en-US';
   const [stint, setStint] = useState<Stint | null>(null);
   const [breakdownUnlocked, setBreakdownUnlocked] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
@@ -30,7 +34,7 @@ export default function Results() {
   if (!stint) {
     return (
       <SafeAreaView style={styles.safe}>
-        <Text style={styles.empty}>לא נמצא חישוב. חזרו למסך הבית ונסו שוב.</Text>
+        <Text style={styles.empty}>{t('results.notFound')}</Text>
       </SafeAreaView>
     );
   }
@@ -40,13 +44,12 @@ export default function Results() {
     const result = await saveStint(stint);
     if (result.ok) {
       setSaved(true);
-      Alert.alert('נשמר', 'התקופה נשמרה בהיסטוריה שלך.');
+      showAlert(t('results.savedAlertTitle'), t('results.savedAlertBody'));
     } else if (result.reason === 'free_tier_limit') {
-      Alert.alert(
-        'שדרוג נדרש',
-        'בגרסה החינמית נשמרת תקופה אחת בלבד. שדרגו כדי לשמור היסטוריה ללא הגבלה.',
-        [{ text: 'אולי אחר כך', style: 'cancel' }, { text: 'שדרוג', onPress: () => router.push('/(tabs)/settings') }]
-      );
+      showAlert(t('results.upgradeRequiredTitle'), t('results.upgradeRequiredBody'), [
+        { text: t('results.maybeLater'), style: 'cancel' },
+        { text: t('results.upgrade'), onPress: () => router.push('/(tabs)/settings') },
+      ]);
     }
   }
 
@@ -54,18 +57,18 @@ export default function Results() {
     // TODO(AdMob): replace with a real RewardedAd load/show flow (react-native-google-mobile-ads).
     // Rewarded ads can't be exercised in this sandbox — this simulates the "reward earned" callback
     // so the rest of the UI can be built and tested against it now.
-    Alert.alert('פרסומת (הדמיה)', 'במקום זה תוצג כאן פרסומת מתוגמלת אמיתית.', [
-      { text: 'סגור' },
-      { text: 'סימולציה: צפייה הושלמה', onPress: () => setBreakdownUnlocked(true) },
+    showAlert(t('results.rewardedAdTitle'), t('results.rewardedAdBody'), [
+      { text: t('common.close') },
+      { text: t('results.rewardedAdSimulate'), onPress: () => setBreakdownUnlocked(true) },
     ]);
   }
 
   async function handleExport() {
     if (!stint) return;
     if (!isPremium) {
-      Alert.alert('Premium', 'ייצוא PDF זמין בגרסת הפרימיום.', [
-        { text: 'אולי אחר כך', style: 'cancel' },
-        { text: 'שדרוג', onPress: () => router.push('/(tabs)/settings') },
+      showAlert(t('results.exportPremiumTitle'), t('results.exportPremiumBody'), [
+        { text: t('results.maybeLater'), style: 'cancel' },
+        { text: t('results.upgrade'), onPress: () => router.push('/(tabs)/settings') },
       ]);
       return;
     }
@@ -75,54 +78,59 @@ export default function Results() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="חזרה" hitSlop={12}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={12}>
           <Text style={styles.back}>›</Text>
         </Pressable>
-        <Text style={styles.title}>התוצאה שלכם</Text>
+        <Text style={styles.title}>{t('results.title')}</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headline}>
-          <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString('he-IL')}</Text>
-          <Text style={styles.amountLabel}>הערכת תגמול משוער ל-{stint.serviceDays} ימי שירות</Text>
+          <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString(numberLocale)}</Text>
+          <Text style={styles.amountLabel}>{t('results.amountLabel', { days: stint.serviceDays })}</Text>
         </View>
 
-        <DisclaimerChip center text="כפוף לאישור המוסד לביטוח לאומי — הערכה בלבד" />
+        <DisclaimerChip center text={t('results.disclaimer')} />
 
         {/* TODO(AdMob): BannerAd unit goes here — results screen only, per the product spec. */}
         <View style={styles.adPlaceholder}>
-          <Text style={styles.adPlaceholderText}>🅐 AdMob banner slot — results screen only</Text>
+          <Text style={styles.adPlaceholderText}>{t('results.adBannerPlaceholder')}</Text>
         </View>
 
         <Card>
           {stint.breakdown.map((line, i) => (
             <View key={i} style={[styles.breakdownRow, i === stint.breakdown.length - 1 && { borderBottomWidth: 0 }]}>
-              <Text style={styles.breakdownLabel}>{line.label}</Text>
+              <Text style={styles.breakdownLabel}>{t(`breakdown.${line.kind}`, { days: line.days ?? '' })}</Text>
               <Text style={[styles.breakdownValue, !breakdownUnlocked && styles.blurred]}>
-                {line.amount.toLocaleString('he-IL')}
+                {line.amount.toLocaleString(numberLocale)}
               </Text>
             </View>
           ))}
           {!breakdownUnlocked && (
             <Pressable onPress={handleUnlockBreakdown} style={styles.lockCta} accessibilityRole="button">
-              <Text style={styles.lockCtaText}>🔒 צפייה בפירוט המלא (פרסומת קצרה)</Text>
+              <Text style={styles.lockCtaText}>{t('results.unlockBreakdown')}</Text>
             </Pressable>
           )}
         </Card>
 
-        <Button title={saved ? '✔ נשמר' : '💾 שמירת התקופה'} variant="secondary" onPress={handleSave} disabled={saved} />
+        <Button
+          title={saved ? t('results.saved') : t('results.save')}
+          variant="secondary"
+          onPress={handleSave}
+          disabled={saved}
+        />
 
         <View style={styles.exportRow}>
           <Pressable onPress={handleExport} style={styles.exportPressable} accessibilityRole="button">
-            <Badge label="✦ Premium" tone="premium" />
-            <Text style={styles.exportText}>שיתוף / ייצוא PDF</Text>
+            <Badge label={t('results.premiumBadge')} tone="premium" />
+            <Text style={styles.exportText}>{t('results.exportShare')}</Text>
           </Pressable>
         </View>
 
         {saved && (
           <Button
-            title="📋 רשימת המשימות לתקופה זו"
+            title={t('results.checklistCta')}
             variant="ghost"
             onPress={() => router.push(`/checklist/${stint.id}`)}
           />

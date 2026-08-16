@@ -1,13 +1,16 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Button } from '../../src/components/Button';
 import { StintRow } from '../../src/components/StintRow';
 import { colors, spacing, typography } from '../../src/theme';
 import { getStints, getIsPremium, deleteStint, Stint } from '../../src/lib/storage';
+import { useI18n } from '../../src/lib/i18n';
+import { showAlert } from '../../src/lib/alert';
 
 export default function History() {
   const router = useRouter();
+  const { t } = useI18n();
   const [stints, setStints] = useState<Stint[]>([]);
   const [isPremium, setIsPremium] = useState(false);
 
@@ -27,10 +30,10 @@ export default function History() {
   useFocusEffect(reload);
 
   function handleDelete(stint: Stint) {
-    Alert.alert('מחיקת תקופה', 'האם למחוק את התקופה השמורה? לא ניתן לשחזר פעולה זו.', [
-      { text: 'ביטול', style: 'cancel' },
+    showAlert(t('history.deleteConfirmTitle'), t('history.deleteConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'מחיקה',
+        text: t('history.delete'),
         style: 'destructive',
         onPress: async () => {
           await deleteStint(stint.id);
@@ -43,15 +46,15 @@ export default function History() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.title}>ההיסטוריה שלי</Text>
+        <Text style={styles.title}>{t('history.title')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         {stints.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyIcon}>🗂️</Text>
-            <Text style={styles.emptyText}>התקופות השמורות שלכם יופיעו כאן.</Text>
-            <Button title="חישוב ראשון" variant="secondary" onPress={() => router.push('/new-calculation')} />
+            <Text style={styles.emptyText}>{t('history.emptyText')}</Text>
+            <Button title={t('history.firstCalculation')} variant="secondary" onPress={() => router.push('/new-calculation')} />
           </View>
         ) : (
           <>
@@ -66,11 +69,9 @@ export default function History() {
             {!isPremium && (
               <View style={styles.upsell}>
                 <Text style={styles.upsellIcon}>🔒</Text>
-                <Text style={styles.upsellTitle}>שמרו את כל התקופות שלכם</Text>
-                <Text style={styles.upsellBody}>
-                  בגרסה החינמית נשמרת תקופה אחת בלבד. שדרגו כדי לשמור היסטוריה ללא הגבלה + ייצוא PDF.
-                </Text>
-                <Button title="שדרוג ב-₪14.90 · רכישה חד-פעמית" variant="gold" onPress={() => router.push('/(tabs)/settings')} />
+                <Text style={styles.upsellTitle}>{t('history.upsellTitle')}</Text>
+                <Text style={styles.upsellBody}>{t('history.upsellBody')}</Text>
+                <Button title={t('history.upsellCta')} variant="gold" onPress={() => router.push('/(tabs)/settings')} />
               </View>
             )}
           </>

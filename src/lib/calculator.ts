@@ -28,7 +28,15 @@ export type CalculatorInput = {
   serviceDays: number;
 };
 
-export type BreakdownLine = { label: string; amount: number };
+export type BreakdownKind = 'dailyRate' | 'selfEmployedBonus' | 'weeklySupplement' | 'totalDays';
+
+/**
+ * `label` is always Hebrew — it's what goes on the exported PDF summary,
+ * which stays Hebrew regardless of the app's display language (it's an
+ * Israeli-authority-facing document). `kind` (+ `days` where relevant) is
+ * what the in-app UI uses to render a localized label instead.
+ */
+export type BreakdownLine = { label: string; amount: number; kind: BreakdownKind; days?: number };
 
 export type CalculatorResult = {
   dailyRateNIS: number;
@@ -89,13 +97,18 @@ export function calculateReservePay(
   const cappedByMonthlyMax = rawTotal > ratesConfig.caps.maxMonthlyNIS;
 
   const breakdown: BreakdownLine[] = [
-    { label: 'תגמול בסיס יומי', amount: round2(clampedDailyRate) },
+    { label: 'תגמול בסיס יומי', amount: round2(clampedDailyRate), kind: 'dailyRate' },
   ];
   if (selfEmployedBonus > 0) {
-    breakdown.push({ label: 'תוספת עצמאים (25%)', amount: round2(selfEmployedBonus) });
+    breakdown.push({ label: 'תוספת עצמאים (25%)', amount: round2(selfEmployedBonus), kind: 'selfEmployedBonus' });
   }
-  breakdown.push({ label: `תוספת שבועית (${supplementDays} ימים)`, amount: round2(clampedDailyRate * supplementDays) });
-  breakdown.push({ label: 'סה״כ ימים לתשלום', amount: round2(effectiveDays) });
+  breakdown.push({
+    label: `תוספת שבועית (${supplementDays} ימים)`,
+    amount: round2(clampedDailyRate * supplementDays),
+    kind: 'weeklySupplement',
+    days: supplementDays,
+  });
+  breakdown.push({ label: 'סה״כ ימים לתשלום', amount: round2(effectiveDays), kind: 'totalDays' });
 
   return {
     dailyRateNIS: round2(clampedDailyRate),

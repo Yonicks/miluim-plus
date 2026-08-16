@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '../src/components/Button';
 import { DisclaimerChip } from '../src/components/DisclaimerChip';
 import { SegmentedControl } from '../src/components/SegmentedControl';
 import { colors, spacing, typography } from '../src/theme';
-import { setHasOnboarded, setLanguage } from '../src/lib/storage';
+import { setHasOnboarded } from '../src/lib/storage';
+import { useI18n, Language } from '../src/lib/i18n';
 
 export default function Onboarding() {
   const router = useRouter();
-  const [lang, setLang] = useState<'he' | 'en'>('he');
+  const { language, setLanguage, t } = useI18n();
 
   async function handleContinue() {
-    await setLanguage(lang);
     await setHasOnboarded(true);
     router.replace('/(tabs)');
   }
@@ -21,29 +21,24 @@ export default function Onboarding() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
         <View style={styles.icon}>
-          <Text style={styles.iconText}>מ+</Text>
+          <Text style={styles.iconText}>{t('onboarding.iconText')}</Text>
         </View>
-        <Text style={styles.title}>Miluim+</Text>
-        <Text style={styles.pitch}>
-          דעו תוך דקה כמה מגיע לכם על תקופת המילואים — בלי הרשמה, בלי חשבון.
-        </Text>
+        <Text style={styles.title}>{t('onboarding.title')}</Text>
+        <Text style={styles.pitch}>{t('onboarding.pitch')}</Text>
 
-        <SegmentedControl
-          value={lang}
-          onChange={setLang}
+        <SegmentedControl<Language>
+          value={language}
+          onChange={setLanguage}
           options={[
-            { value: 'he', label: 'עברית' },
-            { value: 'en', label: 'English' },
+            { value: 'he', label: t('lang.he') },
+            { value: 'en', label: t('lang.en') },
           ]}
         />
 
-        <DisclaimerChip
-          center
-          text='זהו כלי הערכה עצמאי ואינו קשור למוסד לביטוח לאומי או לצה"ל. יש לאמת נתונים סופיים מול הביטוח הלאומי.'
-        />
+        <DisclaimerChip center text={t('onboarding.disclaimer')} />
       </View>
       <View style={styles.footer}>
-        <Button title="המשך" onPress={handleContinue} />
+        <Button title={t('onboarding.continue')} onPress={handleContinue} />
       </View>
     </SafeAreaView>
   );

@@ -1,13 +1,16 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { colors, spacing, typography } from '../../src/theme';
 import { getStint, getRemindersEnabled, updateChecklistItem, Stint } from '../../src/lib/storage';
 import { scheduleChecklistReminder } from '../../src/lib/notifications';
+import { showAlert } from '../../src/lib/alert';
+import { useI18n } from '../../src/lib/i18n';
 
 export default function Checklist() {
   const { stintId } = useLocalSearchParams<{ stintId: string }>();
   const router = useRouter();
+  const { t } = useI18n();
   const [stint, setStint] = useState<Stint | null>(null);
   const [remindersEnabled, setRemindersEnabled] = useState(true);
 
@@ -35,9 +38,9 @@ export default function Checklist() {
     const scheduled = await scheduleChecklistReminder(label);
     if (scheduled) {
       await updateChecklistItem(stintId, itemId, { reminderSet: true });
-      Alert.alert('התזכורת נקבעה', 'נזכיר לכם בעוד 3 ימים.');
+      showAlert(t('checklist.reminderScheduledTitle'), t('checklist.reminderScheduledBody'));
     } else {
-      Alert.alert('לא ניתן לקבוע תזכורת', 'ודאו שהתראות מופעלות עבור האפליקציה בהגדרות המכשיר.');
+      showAlert(t('checklist.reminderFailedTitle'), t('checklist.reminderFailedBody'));
     }
     load();
   }
@@ -45,7 +48,7 @@ export default function Checklist() {
   if (!stint) {
     return (
       <SafeAreaView style={styles.safe}>
-        <Text style={styles.empty}>לא נמצאה תקופה שמורה.</Text>
+        <Text style={styles.empty}>{t('checklist.notFound')}</Text>
       </SafeAreaView>
     );
   }
@@ -55,13 +58,13 @@ export default function Checklist() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="חזרה" hitSlop={12}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={12}>
           <Text style={styles.back}>›</Text>
         </Pressable>
         <View>
-          <Text style={styles.title}>רשימת משימות</Text>
+          <Text style={styles.title}>{t('checklist.title')}</Text>
           <Text style={styles.sub}>
-            מילואים · {stint.serviceDays} ימים · {doneCount}/{stint.checklist.length} הושלמו
+            {t('checklist.subtitle', { days: stint.serviceDays, done: doneCount, total: stint.checklist.length })}
           </Text>
         </View>
         <View style={{ width: 24 }} />
@@ -70,37 +73,40 @@ export default function Checklist() {
       <ScrollView contentContainerStyle={styles.content}>
         {!remindersEnabled && (
           <Pressable onPress={() => router.push('/(tabs)/settings')} style={styles.remindersOffBanner}>
-            <Text style={styles.remindersOffText}>🔕 תזכורות כבויות — הפעילו אותן בהגדרות</Text>
+            <Text style={styles.remindersOffText}>{t('checklist.remindersOff')}</Text>
           </Pressable>
         )}
-        {stint.checklist.map((item) => (
-          <View key={item.id} style={styles.item}>
-            <Pressable
-              onPress={() => toggleDone(item.id, item.done)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: item.done }}
-              accessibilityLabel={item.label}
-              style={[styles.box, item.done && styles.boxDone]}
-              hitSlop={8}
-            >
-              {item.done && <Text style={styles.check}>✓</Text>}
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.itemTitle, item.done && styles.itemTitleDone]}>{item.label}</Text>
-              {!item.done && remindersEnabled && (
-                <Pressable
-                  onPress={() => !item.reminderSet && handleRemindMe(item.id, item.label)}
-                  disabled={item.reminderSet}
-                  hitSlop={6}
-                >
-                  <Text style={[styles.remind, item.reminderSet && styles.remindSet]}>
-                    {item.reminderSet ? '✓ תזכורת נקבעה' : '⏰ הזכר לי'}
-                  </Text>
-                </Pressable>
-              )}
+        {stint.checklist.map((item) => {
+          const itemLabel = t(`checklist.item.${item.id}`);
+          return (
+            <View key={item.id} style={styles.item}>
+              <Pressable
+                onPress={() => toggleDone(item.id, item.done)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: item.done }}
+                accessibilityLabel={itemLabel}
+                style={[styles.box, item.done && styles.boxDone]}
+                hitSlop={8}
+              >
+                {item.done && <Text style={styles.check}>✓</Text>}
+              </Pressable>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.itemTitle, item.done && styles.itemTitleDone]}>{itemLabel}</Text>
+                {!item.done && remindersEnabled && (
+                  <Pressable
+                    onPress={() => !item.reminderSet && handleRemindMe(item.id, itemLabel)}
+                    disabled={item.reminderSet}
+                    hitSlop={6}
+                  >
+                    <Text style={[styles.remind, item.reminderSet && styles.remindSet]}>
+                      {item.reminderSet ? t('checklist.reminderSet') : t('checklist.remindMe')}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
             </View>
-          </View>
-        ))}
+          );
+        })}
       </ScrollView>
     </SafeAreaView>
   );

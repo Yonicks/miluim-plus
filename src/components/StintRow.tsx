@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { format, parseISO } from 'date-fns';
 import { colors, radius, spacing } from '../theme';
 import { Stint } from '../lib/storage';
+import { useI18n } from '../lib/i18n';
 
 export function StintRow({
   stint,
@@ -13,16 +14,18 @@ export function StintRow({
   onPress: () => void;
   onDelete?: () => void;
 }) {
+  const { t, language } = useI18n();
+  const numberLocale = language === 'he' ? 'he-IL' : 'en-US';
   const dateRange = `${format(parseISO(stint.startDateISO), 'd.M')}–${format(
     parseISO(stint.endDateISO),
     'd.M'
-  )} · ${stint.serviceDays} ימים`;
+  )} · ${t('common.daysCount', { count: stint.serviceDays })}`;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`תקופת מילואים, ${dateRange}, סכום ${Math.round(stint.totalNIS)} שקלים`}
+      accessibilityLabel={t('stintRow.a11y', { dateRange, amount: Math.round(stint.totalNIS) })}
       style={styles.row}
     >
       <View style={styles.left}>
@@ -30,17 +33,17 @@ export function StintRow({
           <Text>✔️</Text>
         </View>
         <View>
-          <Text style={styles.name}>מילואים</Text>
+          <Text style={styles.name}>{t('stintRow.name')}</Text>
           <Text style={styles.dates}>{dateRange}</Text>
         </View>
       </View>
       <View style={styles.right}>
-        <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString('he-IL')}</Text>
+        <Text style={styles.amount}>₪{Math.round(stint.totalNIS).toLocaleString(numberLocale)}</Text>
         {onDelete && (
           <Pressable
             onPress={onDelete}
             accessibilityRole="button"
-            accessibilityLabel="מחיקת תקופה"
+            accessibilityLabel={t('history.deleteA11y')}
             hitSlop={10}
             style={styles.deleteBtn}
           >

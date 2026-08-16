@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@expo/metro-runtime": "~57.0.0",
     "@react-native-async-storage/async-storage": "^3.1.1",
     "@react-native-community/datetimepicker": "^9.1.0",
     "date-fns": "^4.4.0",
@@ -15,11 +16,14 @@
     "expo-sharing": "^57.0.12",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",
+    "react-dom": "^19.2.3",
     "react-native": "0.86.2",
     "react-native-safe-area-context": "^5.9.0",
-    "react-native-screens": "^4.27.0"
+    "react-native-screens": "^4.27.0",
+    "react-native-web": "^0.21.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@react-native/jest-preset": "^0.86.2",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.2.2",
@@ -33,7 +37,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "jest"
+    "test": "jest",
+    "test:e2e": "playwright test"
   },
   "private": true,
   "jest": {
@@ -41,6 +46,9 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/.expo/"
-    ]
+    ],
+    "moduleNameMapper": {
+      "^@react-native-async-storage/async-storage$": "@react-native-async-storage/async-storage/jest"
+    }
   }
 }

@@ -11,16 +11,17 @@ import { calculateReservePay, EmploymentStatus } from '../src/lib/calculator';
 import { buildChecklistForStint } from '../src/data/checklistTemplates';
 import { setDraftStint } from '../src/lib/draftStore';
 import { Stint } from '../src/lib/storage';
-
-const EMPLOYMENT_OPTIONS: { value: EmploymentStatus; label: string }[] = [
-  { value: 'employed', label: 'שכיר' },
-  { value: 'self_employed', label: 'עצמאי' },
-  { value: 'student', label: 'סטודנט' },
-  { value: 'other', label: 'אחר' },
-];
+import { useI18n } from '../src/lib/i18n';
 
 export default function NewCalculation() {
   const router = useRouter();
+  const { t } = useI18n();
+  const EMPLOYMENT_OPTIONS: { value: EmploymentStatus; label: string }[] = [
+    { value: 'employed', label: t('employment.employed') },
+    { value: 'self_employed', label: t('employment.self_employed') },
+    { value: 'student', label: t('employment.student') },
+    { value: 'other', label: t('employment.other') },
+  ];
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
   const [status, setStatus] = useState<EmploymentStatus>('employed');
@@ -33,6 +34,9 @@ export default function NewCalculation() {
     () => differenceInCalendarDays(endDate, startDate) + 1,
     [startDate, endDate]
   );
+  // Not a hard block — extended emergency call-ups can genuinely run this
+  // long — just a nudge in case a date picker slip (e.g. wrong year) is to blame.
+  const unusuallyLongRange = serviceDays > 120;
 
   const needsIncome = status === 'employed' || status === 'self_employed';
   const parsedIncome = income ? Number(income.replace(/[^\d.]/g, '')) : null;
@@ -40,7 +44,7 @@ export default function NewCalculation() {
 
   function handleCalculate() {
     if (serviceDays <= 0) {
-      setError('תאריך הסיום חייב להיות אחרי תאריך ההתחלה');
+      setError(t('newCalc.dateError'));
       return;
     }
     setError(null);
@@ -73,54 +77,57 @@ export default function NewCalculation() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="חזרה" hitSlop={12}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('common.back')} hitSlop={12}>
           <Text style={styles.back}>›</Text>
         </Pressable>
-        <Text style={styles.title}>חישוב חדש</Text>
+        <Text style={styles.title}>{t('newCalc.title')}</Text>
         <View style={{ width: 24 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <DateField label="תאריך תחילת השירות" value={startDate} onChange={setStartDate} />
-        <DateField label="תאריך סיום (משוער)" value={endDate} onChange={setEndDate} minimumDate={startDate} />
+        <DateField label={t('newCalc.startDate')} value={startDate} onChange={setStartDate} />
+        <DateField label={t('newCalc.endDate')} value={endDate} onChange={setEndDate} minimumDate={startDate} />
         {error && <Text style={styles.error}>{error}</Text>}
+        {!error && unusuallyLongRange && (
+          <Text style={styles.warning}>{t('newCalc.longRangeWarning', { days: serviceDays })}</Text>
+        )}
 
         <View style={styles.field}>
-          <Text style={styles.label}>סטטוס תעסוקתי</Text>
+          <Text style={styles.label}>{t('newCalc.employmentStatus')}</Text>
           <SegmentedControl value={status} onChange={setStatus} options={EMPLOYMENT_OPTIONS} />
         </View>
 
         {needsIncome && (
           <View style={styles.field}>
-            <Text style={styles.label}>הכנסה חודשית ממוצעת</Text>
+            <Text style={styles.label}>{t('newCalc.incomeLabel')}</Text>
             {!useEstimate ? (
               <TextInput
                 style={styles.input}
                 value={income}
                 onChangeText={setIncome}
-                placeholder="₪ 0"
+                placeholder={t('newCalc.incomePlaceholder')}
                 keyboardType="numeric"
-                accessibilityLabel="הכנסה חודשית ממוצעת בשקלים"
+                accessibilityLabel={t('newCalc.incomeA11y')}
               />
             ) : (
               <View style={styles.input}>
-                <Text style={{ color: colors.inkSoft }}>נשתמש בהערכת התגמול המינימלי</Text>
+                <Text style={{ color: colors.inkSoft }}>{t('newCalc.incomeEstimateNote')}</Text>
               </View>
             )}
             <Text style={styles.ghostLink} onPress={() => setUseEstimate((v) => !v)}>
-              {useEstimate ? 'הזנת הכנסה מדויקת ←' : 'לא בטוח/ה? השתמשו בהערכה ←'}
+              {useEstimate ? t('newCalc.useExactLink') : t('newCalc.useEstimateLink')}
             </Text>
           </View>
         )}
 
         <View style={[styles.field, { marginBottom: 6 }]}>
-          <Text style={styles.label}>מספר ילדים / תלויים</Text>
-          <Stepper value={dependents} onChange={setDependents} label="תלויים" />
+          <Text style={styles.label}>{t('newCalc.dependentsLabel')}</Text>
+          <Stepper value={dependents} onChange={setDependents} label={t('newCalc.dependentsA11y')} />
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title="חשבו עכשיו" onPress={handleCalculate} disabled={!canCalculate} />
+        <Button title={t('newCalc.submit')} onPress={handleCalculate} disabled={!canCalculate} />
       </View>
     </SafeAreaView>
   );
@@ -155,5 +162,6 @@ const styles = StyleSheet.create({
   },
   ghostLink: { fontSize: 12, fontWeight: '700', color: colors.inkSoft, marginTop: 6, textAlign: 'right' },
   error: { color: colors.red, fontSize: 12.5, fontWeight: '700', marginBottom: spacing.md },
+  warning: { color: colors.goldDeep, fontSize: 12.5, fontWeight: '700', marginBottom: spacing.md },
   footer: { padding: spacing.xl, paddingBottom: spacing.xxl },
 });

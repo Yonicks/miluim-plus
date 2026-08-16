@@ -5,9 +5,11 @@ import { Button } from '../../src/components/Button';
 import { StintRow } from '../../src/components/StintRow';
 import { colors, spacing, typography } from '../../src/theme';
 import { getStints, Stint } from '../../src/lib/storage';
+import { useI18n } from '../../src/lib/i18n';
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useI18n();
   const [stints, setStints] = useState<Stint[]>([]);
 
   useFocusEffect(
@@ -25,14 +27,14 @@ export default function Home() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.greeting}>שלום 👋</Text>
-        <Text style={styles.sub}>מוכנים לחישוב הבא?</Text>
+        <Text style={styles.greeting}>{t('home.greeting')}</Text>
+        <Text style={styles.sub}>{t('home.subtitle')}</Text>
 
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>חישוב חדש</Text>
-          <Text style={styles.heroSub}>תוך פחות מדקה, בלי הרשמה</Text>
+          <Text style={styles.heroTitle}>{t('home.heroTitle')}</Text>
+          <Text style={styles.heroSub}>{t('home.heroSub')}</Text>
           <Button
-            title="➕ התחל חישוב"
+            title={t('home.startCalculation')}
             variant="secondary"
             onPress={() => router.push('/new-calculation')}
             style={{ backgroundColor: '#fff' }}
@@ -42,9 +44,9 @@ export default function Home() {
         {stints.length > 0 && (
           <>
             <View style={styles.rowHeader}>
-              <Text style={styles.sectionTitle}>ההיסטוריה שלי</Text>
+              <Text style={styles.sectionTitle}>{t('home.historyTitle')}</Text>
               <Text style={styles.link} onPress={() => router.push('/(tabs)/history')}>
-                הצג הכל
+                {t('home.showAll')}
               </Text>
             </View>
             {stints.slice(0, 3).map((s) => (
