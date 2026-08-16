@@ -20,6 +20,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     viewport: { width: 420, height: 844 },
+    // The checklist "remind me" flow calls the browser's real
+    // Notification.requestPermission() (see src/lib/notifications.ts via
+    // expo-notifications' web shim). Without a pre-granted permission that
+    // call never resolves in headless Chromium — there's no UI to show a
+    // prompt — which would hang any test that exercises it.
+    permissions: ['notifications'],
     // Optional escape hatch for environments with a pre-installed browser
     // whose revision doesn't match this Playwright version's expected build
     // (rather than re-downloading one) — set PLAYWRIGHT_CHROMIUM_PATH to

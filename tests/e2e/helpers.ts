@@ -1,19 +1,22 @@
 import { Page, expect } from '@playwright/test';
 
-const TAB_LABEL = {
-  he: { home: 'בית', history: 'היסטוריה', settings: 'הגדרות' },
-  en: { home: 'Home', history: 'History', settings: 'Settings' },
+const TAB_PATH = {
+  home: '/(tabs)',
+  history: '/(tabs)/history',
+  settings: '/(tabs)/settings',
 } as const;
 
 /**
- * Navigates via the tab bar rather than a plain text locator: several tab
- * labels ("היסטוריה"/"History", "הגדרות"/"Settings") also appear as
- * substrings of on-screen content (e.g. Home's "ההיסטוריה שלי" section,
- * the Settings screen's own title) — getByText would match both. The tab
- * bar items have role="tab", which disambiguates them.
+ * Navigates directly by URL rather than clicking the tab bar. Two reasons:
+ * tab labels ("היסטוריה"/"History", "הגדרות"/"Settings") also appear as
+ * substrings of on-screen content (e.g. Home's "ההיסטוריה שלי" section, the
+ * Settings screen's own title), so a text locator is ambiguous; and Results
+ * / Checklist are stacked screens presented on top of the tabs navigator —
+ * the tab bar isn't mounted at all while one of those is showing, so
+ * there's nothing to click from there in the first place.
  */
-export async function goToTab(page: Page, tab: 'home' | 'history' | 'settings', lang: 'he' | 'en' = 'he') {
-  await page.getByRole('tab', { name: TAB_LABEL[lang][tab] }).click();
+export async function goToTab(page: Page, tab: 'home' | 'history' | 'settings') {
+  await page.goto(TAB_PATH[tab]);
 }
 
 /** Completes onboarding (language defaults to Hebrew, the app's default) and lands on Home. */

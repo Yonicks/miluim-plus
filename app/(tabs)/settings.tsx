@@ -107,7 +107,13 @@ function SettingsRow({
   return (
     <Pressable
       onPress={onPress}
-      disabled={!onPress}
+      // Only truly non-interactive rows (no row-level tap AND no custom
+      // `right` control) should report as disabled — marking a row
+      // aria-disabled just because it delegates interaction to a child
+      // (e.g. the reminders Switch) would make that child unreachable to
+      // assistive tech and to any tooling that respects aria-disabled
+      // inheritance, even though it's fully operable.
+      disabled={!onPress && !right}
       accessibilityRole={onPress ? 'button' : undefined}
       style={[styles.row, last && { borderBottomWidth: 0 }]}
     >
